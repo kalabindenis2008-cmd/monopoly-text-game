@@ -1,6 +1,7 @@
 #pragma once
 #include "cell.h"
 #include <vector>
+#include <climits>
 
 struct Board {
     std::vector<Cell> cells = {
@@ -46,25 +47,35 @@ struct Board {
         {"Золотая миля", CellType::Street, 400, 75, 8}
     };
 
+    // Безопасное приведение double -> int: без UB при NaN, отрицательных и переполнении
+    static int safeCast(double value) {
+        if (value != value) return 0;
+        if (value < 0) return 0;
+        if (value > INT_MAX) return INT_MAX;
+        return static_cast<int>(value);
+    }
+
     Cell& getCell(int index) {
-        return cells[index % cells.size()];
+        int size = static_cast<int>(cells.size());
+        int safeIndex = ((index % size) + size) % size;
+        return cells[safeIndex];
     }
 
     int calcRent(const Cell& cell, double multiplier,
                  int stations = 0, int dice = 0, int utilities = 0) {
         if (cell.type == CellType::Street)
-            return cell.rent * multiplier;
+            return safeCast(cell.rent * multiplier);
 
         if (cell.type == CellType::Station) {
             int rents[4] = {25, 50, 100, 200};
             if (stations >= 1 && stations <= 4)
-                return rents[stations - 1] * multiplier;
+                return safeCast(rents[stations - 1] * multiplier);
         }
 
         if (cell.type == CellType::Utility) {
             int factor = 4;
             if (utilities == 2) factor = 10;
-            return dice * factor * multiplier;
+            return safeCast(dice * factor * multiplier);
         }
 
         if (cell.type == CellType::Tax)
@@ -74,6 +85,6 @@ struct Board {
     }
 
     int calcPrice(const Cell& cell, double multiplier) {
-        return cell.price * multiplier;
+        return safeCast(cell.price * multiplier);
     }
 };

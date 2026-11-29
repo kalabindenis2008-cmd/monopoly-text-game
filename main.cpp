@@ -34,13 +34,14 @@ string eventText[8] = {
 
 void showStatus(vector<Player>& players, Board& board) {
     cout << "\nСТАТУС ИГРОКОВ\n";
-    for (int i = 0; i < players.size(); i++) {
+    for (int i = 0; i < static_cast<int>(players.size()); i++) {
         cout << players[i].name << ": деньги = " << players[i].money
              << ", позиция = " << board.getCell(players[i].position).name
              << "\nИмущество: ";
 
         bool found = false;
-        for (int j = 0; j < board.cells.size(); j++) {
+        for (int j = 0; j < static_cast<int>(board.cells.size()); j++) {
+
             if (board.cells[j].owner == i) {
                 cout << board.cells[j].name << ", ";
                 found = true;
@@ -53,7 +54,7 @@ void showStatus(vector<Player>& players, Board& board) {
 
 void showBoard(Board& board) {
     cout << "\nИГРОВОЕ ПОЛЕ\n";
-    for (int i = 0; i < board.cells.size(); i++) {
+    for (int i = 0; i < static_cast<int>(board.cells.size()); i++) {
         cout << i << ". " << board.cells[i].name
              << " | цена: " << board.cells[i].price
              << " | рента: " << board.cells[i].rent << "\n";
@@ -71,13 +72,13 @@ void saveGame(vector<Player>& players, Board& board, int turn, int round,
     file << players.size() << " " << turn << " " << round << " "
          << currentEvent << " " << eventRounds << "\n";
 
-    for (int i = 0; i < players.size(); i++) {
+    for (int i = 0; i < static_cast<int>(players.size()); i++) {
         file << players[i].name << "\n"
              << players[i].money << " " << players[i].position << " "
              << players[i].bankrupt << " " << players[i].insurance << "\n";
     }
 
-    for (int i = 0; i < board.cells.size(); i++)
+    for (int i = 0; i < static_cast<int>(board.cells.size()); i++)
         file << board.cells[i].owner << " ";
 
     cout << "Игра сохранена в save.txt\n";
@@ -100,7 +101,7 @@ bool loadGame(vector<Player>& players, Board& board, int& turn, int& round,
              >> players[i].bankrupt >> players[i].insurance;
     }
 
-    for (int i = 0; i < board.cells.size(); i++)
+    for (int i = 0; i < static_cast<int>(board.cells.size()); i++)
         file >> board.cells[i].owner;
 
     return !file.fail();
@@ -122,6 +123,7 @@ int main() {
     cout << "1. Новая игра\n2. Загрузить игру\n";
     int choice;
     cin >> choice;
+    if (!cin) { cin.clear(); cin.ignore(10000, '\n'); choice = 1; }
     cin.ignore();
 
     if (choice == 2 && loadGame(players, board, turn, round,
@@ -132,8 +134,10 @@ int main() {
         do {
             cout << "Количество игроков (2-4): ";
             cin >> count;
-            cin.ignore();
+            if (!cin) { cin.clear(); cin.ignore(10000, '\n'); count = 0; continue; }
+            cin.ignore(10000, '\n');
         } while (count < 2 || count > 4);
+
 
         for (int i = 0; i < count; i++) {
             Player p;
@@ -147,7 +151,7 @@ int main() {
     bool game = true;
 
     while (game && round <= 20) {
-        if (turn >= players.size()) turn = 0;
+        if (turn >= static_cast<int>(players.size())) turn = 0;
 
         if (turn == 0 && round > 1 && eventRounds > 0) {
             eventRounds--;
@@ -165,7 +169,7 @@ int main() {
 
             if (currentEvent == 4) {
                 int richest = 0;
-                for (int i = 1; i < players.size(); i++) {
+                for (int i = 1; i < static_cast<int>(players.size()); i++) {
                     if (players[i].money > players[richest].money)
                         richest = i;
                 }
@@ -176,7 +180,7 @@ int main() {
         }
 
         int alive = 0;
-        for (int i = 0; i < players.size(); i++)
+        for (int i = 0; i < static_cast<int>(players.size()); i++)
             if (!players[i].bankrupt) alive++;
 
         if (alive <= 1) break;
@@ -200,6 +204,7 @@ int main() {
              << "4-сохранить, 5-помощь, 6-выход\n";
         int command;
         cin >> command;
+        if (!cin) { cin.clear(); cin.ignore(10000, '\n'); command = 0; }
 
         if (command == 2) {
             showStatus(players, board);
@@ -234,6 +239,7 @@ int main() {
             cout << "Купить страховку за 100? (1-да, 0-нет): ";
             int answer;
             cin >> answer;
+            if (!cin) { cin.clear(); cin.ignore(10000, '\n'); answer = 0; }
             if (answer == 1) {
                 p.money -= 100;
                 p.insurance = true;
@@ -280,6 +286,7 @@ int main() {
                 cout << "Купить клетку за " << price << "? (1-да, 0-нет): ";
                 int answer;
                 cin >> answer;
+                if (!cin) { cin.clear(); cin.ignore(10000, '\n'); answer = 0; }
                 if (answer == 1 && p.money >= price) {
                     p.money -= price;
                     cell.owner = turn;
@@ -313,12 +320,12 @@ int main() {
         if (p.money <= 0) {
             p.bankrupt = true;
             cout << p.name << " стал банкротом.\n";
-            for (int i = 0; i < board.cells.size(); i++)
+            for (int i = 0; i < static_cast<int>(board.cells.size()); i++)
                 if (board.cells[i].owner == turn) board.cells[i].owner = -1;
         }
 
         turn++;
-        if (turn == players.size()) {
+        if (turn == static_cast<int>(players.size())) {
             turn = 0;
             round++;
         }
@@ -328,7 +335,7 @@ int main() {
     showStatus(players, board);
 
     int winner = -1;
-    for (int i = 0; i < players.size(); i++) {
+    for (int i = 0; i < static_cast<int>(players.size()); i++) {
         if (!players[i].bankrupt &&
             (winner == -1 || players[i].money > players[winner].money))
             winner = i;

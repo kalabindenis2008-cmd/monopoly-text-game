@@ -1,2 +1,5 @@
 main
+monopoly
+*.o
 .vscode/
+save.txt
