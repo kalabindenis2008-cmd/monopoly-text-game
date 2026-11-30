@@ -4,6 +4,10 @@
 #include <vector>
 #include <cstdlib>
 #include <ctime>
+#include <clocale>  // setlocale: на MSVC без этого заголовка не компилируется
+#ifdef _WIN32
+#include <windows.h>  // SetConsoleOutputCP: кириллица в консоли Windows
+#endif
 #include "board.h"
 
 using namespace std;
@@ -108,8 +112,14 @@ bool loadGame(vector<Player>& players, Board& board, int& turn, int& round,
 }
 
 int main() {
+#ifdef _WIN32
+    // Консоль Windows по умолчанию не UTF-8: переключаем в кодировку исходников,
+    // иначе вместо русского текста будут кракозябры.
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     setlocale(LC_ALL, "");
-    srand(time(0));
+    srand(static_cast<unsigned int>(time(nullptr)));
 
     Board board;
     vector<Player> players;
