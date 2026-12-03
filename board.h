@@ -61,6 +61,13 @@ struct Board {
         return cells[safeIndex];
     }
 
+    // const-версия: для отрисовки поля, где доска только читается
+    const Cell& getCell(int index) const {
+        int size = static_cast<int>(cells.size());
+        int safeIndex = ((index % size) + size) % size;
+        return cells[safeIndex];
+    }
+
     int calcRent(const Cell& cell, double multiplier,
                  int stations = 0, int dice = 0, int utilities = 0) {
         if (cell.type == CellType::Street)

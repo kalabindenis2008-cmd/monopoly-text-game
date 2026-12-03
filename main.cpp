@@ -9,6 +9,7 @@
 #include <windows.h>  // SetConsoleOutputCP: кириллица в консоли Windows
 #endif
 #include "board.h"
+#include "display.h"
 
 using namespace std;
 
@@ -19,6 +20,19 @@ struct Player {
     bool bankrupt = false;
     bool insurance = false;
 };
+
+// Список игроков в виде, нужном отрисовке
+vector<view::PlayerView> toViews(vector<Player>& players) {
+    vector<view::PlayerView> views;
+    for (int i = 0; i < static_cast<int>(players.size()); i++) {
+        view::PlayerView v;
+        v.name = players[i].name;
+        v.position = players[i].position;
+        v.bankrupt = players[i].bankrupt;
+        views.push_back(v);
+    }
+    return views;
+}
 
 string events[8] = {
     "Кризис", "Бум", "Забастовка", "Инфляция",
@@ -57,12 +71,21 @@ void showStatus(vector<Player>& players, Board& board) {
 }
 
 void showBoard(Board& board) {
-    cout << "\nИГРОВОЕ ПОЛЕ\n";
+    cout << "\nСПИСОК КЛЕТОК\n";
     for (int i = 0; i < static_cast<int>(board.cells.size()); i++) {
         cout << i << ". " << board.cells[i].name
              << " | цена: " << board.cells[i].price
              << " | рента: " << board.cells[i].rent << "\n";
     }
+}
+
+// Квадратная схема поля + где стоят игроки
+void showField(Board& board, vector<Player>& players, int turn, int round,
+               int currentEvent, int eventRounds) {
+    view::drawBoard(board, toViews(players), turn, round, 20,
+                    currentEvent, eventRounds,
+                    currentEvent >= 0 ? events[currentEvent] : "");
+    view::drawPosition(board, toViews(players), players[turn].position, turn);
 }
 
 void saveGame(vector<Player>& players, Board& board, int turn, int round,
@@ -211,7 +234,7 @@ int main() {
                  << " (осталось кругов: " << eventRounds << ")\n";
 
         cout << "\nКоманды: 1-бросить, 2-статус, 3-поле, "
-             << "4-сохранить, 5-помощь, 6-выход\n";
+             << "4-сохранить, 5-помощь, 6-выход, 7-клетки\n";
         int command;
         cin >> command;
         if (!cin) { cin.clear(); cin.ignore(10000, '\n'); command = 0; }
@@ -221,7 +244,7 @@ int main() {
             continue;
         }
         if (command == 3) {
-            showBoard(board);
+            showField(board, players, turn, round, currentEvent, eventRounds);
             continue;
         }
         if (command == 4) {
@@ -230,7 +253,13 @@ int main() {
         }
         if (command == 5) {
             cout << "Бросьте кубики, чтобы походить. На свободной улице "
-                 << "можно купить её. Страховка стоит 100.\n";
+                 << "можно купить её. Страховка стоит 100.\n"
+                 << "Команда 3 показывает схему поля и вашу клетку, "
+                 << "команда 7 - список клеток с ценами.\n";
+            continue;
+        }
+        if (command == 7) {
+            showBoard(board);
             continue;
         }
         if (command == 6) {
@@ -333,6 +362,10 @@ int main() {
             for (int i = 0; i < static_cast<int>(board.cells.size()); i++)
                 if (board.cells[i].owner == turn) board.cells[i].owner = -1;
         }
+
+        // Куда попал игрок: видно свою клетку, соседей и остальных на поле
+        cout << "\n";
+        view::drawPosition(board, toViews(players), players[turn].position, turn);
 
         turn++;
         if (turn == static_cast<int>(players.size())) {
